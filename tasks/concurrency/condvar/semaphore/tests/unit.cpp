@@ -1,13 +1,17 @@
-#include <catch2/catch.hpp>
+#include <catch2/catch_test_macros.hpp>
 
-#include "semaphore.hpp"
-#include "blocking_queue.hpp"
+#include "../semaphore.hpp"
+#include "../blocking_queue.hpp"
 
 #include <atomic>
 #include <thread>
 #include <deque>
 #include <chrono>
 #include <string>
+#include <random>
+#include <vector>
+
+using namespace std::chrono_literals;
 
 TEST_CASE("Semaphore", "[semaphore,unit]") {
   SECTION("non blocking") {
@@ -48,7 +52,7 @@ TEST_CASE("Semaphore", "[semaphore,unit]") {
 
     int step = 0;
 
-    thread opponent([&]() {
+    std::thread opponent([&]() {
       that.Acquire();
       REQUIRE(1 == step);
       step = 0;
@@ -113,7 +117,7 @@ TEST_CASE("Blocking Queue", "[semaphore,unit]") {
     producer.join();
   }
 
-  SECTION("fifo ") {
+  SECTION("fifo") {
     solutions::BlockingQueue<int> queue{3};
 
     static const int kItems = 1024;
@@ -128,14 +132,14 @@ TEST_CASE("Blocking Queue", "[semaphore,unit]") {
     // Consumer
 
     for (int i = 0; i < kItems; ++i) {
-      REQIURE(i == queue.Take());
+      REQUIRE(i == queue.Take());
     }
-    REQIURE(-1 == queue.Take());
+    REQUIRE(-1 == queue.Take());
 
     producer.join();
   }
 
-  SECTION("capacity ") {
+  SECTION("capacity") {
     solutions::BlockingQueue<int> queue{3};
     std::atomic<size_t> send_count{0};
 
@@ -174,11 +178,11 @@ TEST_CASE("Blocking Queue", "[semaphore,unit]") {
 
     std::random_device dev;
     std::mt19937 rng(dev());
-    std::uniform_int_distribution<std::mt19937::result_type> dist(1, 1000);
+    std::uniform_int_distribution<int> dist(1, 1000);
 
     for (size_t i = 0; i < kThreads; ++i) {
       threads.emplace_back([&]() {
-        std::this_thread::sleep_for(dist(rng));
+        std::this_thread::sleep_for(std::chrono::milliseconds(dist(rng)));
 
         REQUIRE(-1 == queue.Take());
         queue.Put(-1);

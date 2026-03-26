@@ -1,5 +1,6 @@
 #pragma once
 
+#include <atomic>
 #include <cstdint>
 
 namespace stdlike {
@@ -9,20 +10,25 @@ class CondVar {
   // Mutex - BasicLockable
   // https://en.cppreference.com/w/cpp/named_req/BasicLockable
   template <class Mutex>
-  void Wait(Mutex& /*mutex*/) {
-    // Not implemented
+  void Wait(Mutex& mutex) {
+    uint32_t epoch = epoch_.load();
+    mutex.unlock();
+    epoch_.wait(epoch);
+    mutex.lock();
   }
 
   void NotifyOne() {
-    // Not implemented
+    epoch_.fetch_add(1);
+    epoch_.notify_one();
   }
 
   void NotifyAll() {
-    // Not implemented
+    epoch_.fetch_add(1);
+    epoch_.notify_all();
   }
 
  private:
-  // ???
+  std::atomic<uint32_t> epoch_{0};
 };
 
 }  // namespace stdlike

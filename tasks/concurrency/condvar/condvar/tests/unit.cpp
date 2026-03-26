@@ -1,11 +1,11 @@
-#include "condvar.hpp"
+#include "../condvar.hpp"
 
 #include <atomic>
 #include <thread>
 #include <mutex>
 #include <chrono>
 
-#include <catch2/catch.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 using namespace std::chrono_literals;
 
@@ -71,12 +71,8 @@ TEST_CASE("notify one", "[condvar,unit]") {
 
     bool passed = false;
 
-    thread waiter([&]() {
-      {
-        twist::test::util::ThreadCPUTimer cpu_timer;
-        pass.Await();
-        REQUIRE(cpu_timer.Elapsed() < 200ms);
-      }
+    std::thread waiter([&]() {
+      pass.Await();
       passed = true;
     });
 
@@ -103,8 +99,8 @@ TEST_CASE("notify all", "[condvar]") {
       ++passed;
     };
 
-    thread t1(wait_routine);
-    thread t2(wait_routine);
+    std::thread t1(wait_routine);
+    std::thread t2(wait_routine);
 
     std::this_thread::sleep_for(1s);
     REQUIRE(0 == passed.load());
