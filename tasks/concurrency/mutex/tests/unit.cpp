@@ -1,8 +1,10 @@
-#include "mutex.hpp"
+#include "../mutex.hpp"
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <chrono>
-
-#include <catch2/catch.hpp>
+#include <thread>
+#include <ctime>
 
 using namespace std::chrono_literals;
 
@@ -39,18 +41,19 @@ TEST_CASE("mutex", "[mutex,unit]") {
     std::thread locker([&]() {
       mutex.Lock();
       cs = true;
-      sleep_for(3s);
+      std::this_thread::sleep_for(3s);
       cs = false;
       mutex.Unlock();
     });
 
-    sleep_for(1s);
+    std::this_thread::sleep_for(1s);
     mutex.Lock();
     REQUIRE(!cs);
     mutex.Unlock();
 
     locker.join();
   }
+
   SECTION("blocking") {
     stdlike::Mutex mutex;
 
@@ -60,26 +63,26 @@ TEST_CASE("mutex", "[mutex,unit]") {
 
     std::thread sleeper([&]() {
       mutex.Lock();
-      sleep_for(3s);
+      std::this_thread::sleep_for(3s);
       mutex.Unlock();
     });
 
     std::thread waiter([&]() {
       std::this_thread::sleep_for(1s);
 
-      auto start_execute_function = std::chrono::high_resolution_clock::now();
+      auto cpu_start = std::clock();
 
       mutex.Lock();
       mutex.Unlock();
 
-      auto end_execute_function = std::chrono::high_resolution_clock::now();
-      auto duration_execute1 =
-          std::chrono::duration_cast<std::chrono::milliseconds>(
-              end_execute_function - start_execute_function);
+      auto cpu_end = std::clock();
+      double cpu_ms = 1000.0 * (cpu_end - cpu_start) / CLOCKS_PER_SEC;
 
-      REQUIRE(duration_execute1.count() < 200);
+      // Must block, not spin — CPU time should be minimal
+      REQUIRE(cpu_ms < 200);
     });
 
     sleeper.join();
     waiter.join();
   }
+}
