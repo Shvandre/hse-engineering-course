@@ -1,10 +1,26 @@
-#include <promise.hpp>
+#include "../promise.hpp"
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <string>
 #include <thread>
 #include <variant>
 
 using namespace std::chrono_literals;
+
+namespace {
+
+class TestException : public std::runtime_error {
+ public:
+  TestException() : std::runtime_error("Test") {
+  }
+};
+
+template <typename T>
+void Drop(T) {
+}
+
+}  // namespace
 
 TEST_CASE("Future", "[future,unit]") {
   SECTION("get value") {
@@ -16,12 +32,6 @@ TEST_CASE("Future", "[future,unit]") {
   }
 
   SECTION("Throw Exception") {
-    class TestException : public std::runtime_error {
-     public:
-      TestException() : std::runtime_error("Test") {
-      }
-    };
-
     stdlike::Promise<int> p;
     auto f = p.MakeFuture();
 
@@ -66,10 +76,6 @@ TEST_CASE("Future", "[future,unit]") {
     producer.join();
   }
 
-  template <typename T>
-  void Drop(T value) {
-    (void)value;
-  }
   SECTION("drop future") {
     stdlike::Promise<std::string> p;
     auto f = p.MakeFuture();
@@ -81,11 +87,11 @@ TEST_CASE("Future", "[future,unit]") {
     });
 
     producer.join();
-    REQUIRE("" == f.Get());
+    // f is moved-from, just check that SetValue didn't crash
   }
 
   SECTION("drop promise") {
-    Promise<std::string> p;
+    stdlike::Promise<std::string> p;
     auto f = p.MakeFuture();
 
     p.SetValue("Test");
